@@ -60,10 +60,12 @@
       <div><dt>Durée</dt><dd id="cDur">0:00</dd></div>
     </dl>
     <div class="actions"><button id="bStart" class="fort" type="button">Démarrer</button><button id="bPause" type="button" hidden>Pause</button><button id="bStop" type="button" hidden>Terminer</button></div>
+    <div class="actions" id="aPoche" hidden><button class="poche" type="button">Mode poche, écran noir</button></div>
   </div>
   <div id="colTrace"><div id="carteLive" class="carte" aria-label="Carte de la trace en cours"></div>
   <label class="coche" for="chOn"><input id="chOn" type="checkbox"> Alerte chute (à l’essai)</label><p class="aide" id="chNote">Après un gros choc suivi d’immobilité, l’appli te demande si ça va. Sans réponse en 30 secondes, elle prévient ton groupe et partage ta position. Elle peut rater une chute ou se tromper : elle n’appelle pas les secours.</p></div>
-  <p class="aide">Un site web ne peut pas suivre le GPS écran éteint : l’appli garde l’écran allumé pendant l’enregistrement. Compte une batterie bien chargée. Si l’appli se ferme, la trace reprend où elle en était.</p>
+  <details class="aide" id="eteint"><summary>Enregistrer écran éteint, sur iPhone</summary><ol class="etapes"><li>Installe <a href="https://apps.apple.com/app/open-gpx-tracker/id984503772" target="_blank" rel="noopener">Open GPX Tracker</a>, gratuite et sans pub.</li><li>En haut des pistes, touche « Start Tracking », puis verrouille ton iPhone.</li><li>Le soir, enregistre la trace et partage le fichier GPX vers Fichiers.</li><li>Ici, dans Carnet, touche « Importer un GPX ».</li></ol><p>Tu retrouves vitesse, descentes, dénivelé et carte. Le groupe et l’alerte chute, eux, ont besoin de Ski Pyrénées ouvert.</p></details>
+  <p class="aide">Un site web ne peut pas suivre le GPS écran éteint : l’appli garde l’écran allumé pendant l’enregistrement. Avec le mode poche, il devient noir et ignore les touches, mais ne le verrouille pas avec le bouton du téléphone. Compte une batterie bien chargée. Si l’appli se ferme, la trace reprend où elle en était.</p>
 </main>
 
 <main id="groupe" class="vue" hidden>
@@ -81,7 +83,7 @@
     <div class="deux">
       <section><h1 id="gTitre">Mon groupe</h1><p id="gEtat" role="status"></p><div id="carteG" class="carte"></div><p class="carteInfo" id="infoG"></p>
         <div id="guide" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path id="fleche" d="M50 8 82 88 50 70 18 88z"/></svg><div><h2 id="guNom"></h2><b class="n" id="guDist"></b></div><button id="guFin" type="button">Fermer</button><span id="guTxt"></span></div>
-        <div class="actions"><button id="gVers" type="button" hidden>Aller au rendez-vous</button><button id="gPartage" type="button" aria-pressed="false">Partager ma position</button><button id="gRdv" type="button">Rendez-vous sur la carte</button></div></section>
+        <div class="actions"><button id="gVers" type="button" hidden>Aller au rendez-vous</button><button id="gPartage" type="button" aria-pressed="false">Partager ma position</button><button id="gPoche" class="poche" type="button" hidden>Mode poche, écran noir</button><button id="gRdv" type="button">Rendez-vous sur la carte</button></div></section>
       <section><div class="actions parler"><button id="gAppel" class="fort" type="button">Appeler le groupe</button><button id="gVocal" type="button" aria-pressed="false">Envoyer un vocal</button></div><ul id="gMembres"></ul>
         <h2>Classement du jour</h2><div id="clTri" role="radiogroup" aria-label="Classer par"><button type="button" role="radio" data-k="d">Dénivelé</button><button type="button" role="radio" data-k="r">Descentes</button><button type="button" role="radio" data-k="v">Vitesse max</button></div><ol id="clListe"></ol>
         <h2>Messages</h2><label class="coche" for="gAuto"><input id="gAuto" type="checkbox"> Lire les vocaux dès qu’ils arrivent</label><div id="gFil" role="log" aria-live="polite"></div><div class="rapides" id="gRapides"></div>
@@ -95,7 +97,7 @@
 <main id="carnet" class="vue" hidden>
   <h1>Ma saison</h1>
   <dl id="saison"></dl>
-  <div class="actions"><label class="bouton" for="gpx">Importer un GPX</label><input id="gpx" type="file" accept=".gpx,application/gpx+xml,text/xml" multiple><button id="bEx" type="button">Voir une journée d’exemple</button></div>
+  <div class="actions"><label class="bouton" for="gpx">Importer un GPX</label><input id="gpx" type="file" multiple><button id="bEx" type="button">Voir une journée d’exemple</button></div>
   <p id="msgCarnet" role="status"></p>
   <ul id="journees"></ul>
   <section id="journee" hidden></section>
@@ -110,6 +112,7 @@
   </div>
 </main>
 <div id="appel" role="dialog" aria-label="Appel" hidden><div><b id="apNom"></b><span id="apEtat" role="status"></span></div><div class="actions"><button id="apOui" type="button">Décrocher</button><button id="apMuet" type="button" aria-pressed="false">Couper le micro</button><button id="apNon" class="fort" type="button">Raccrocher</button></div></div>
+<div id="poche" role="button" tabindex="0" aria-label="Mode poche. Appuie 2 secondes, ou touche Échap, pour rouvrir." hidden><div id="poTxt"><b id="poVit"></b><span id="poEtat"></span><span>Appuie 2 secondes pour rouvrir</span></div></div>
 <div id="avis" role="alert" hidden></div>
 <dialog id="chute" aria-labelledby="chTitre"><h2 id="chTitre">Tu es tombé ? Ça va ?</h2><p id="chTxt" role="status"></p><button id="chOk" type="button">Je vais bien</button><a id="ch112" class="bouton" href="tel:112">Appeler le 112</a><button id="chVite" type="button">Prévenir mon groupe tout de suite</button></dialog>
 <dialog id="dlg"><p id="dlgTxt"></p><div class="actions"><button id="dlgOui" class="fort" type="button">Oui</button><button id="dlgNon" type="button">Annuler</button></div></dialog>
