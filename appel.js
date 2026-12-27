@@ -3,10 +3,12 @@
 const GLACE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 class Telephone {
   // envoyer(objet) diffuse un signal au groupe ; change() est appelé à chaque changement d'état
-  constructor(moi, envoyer, change) { Object.assign(this, { moi, envoyer, change, etat: 'libre', pairs: new Map(), micro: null, muet: false, note: '' }); }
+  constructor(moi, envoyer, change) { Object.assign(this, { moi, envoyer, change, etat: 'libre', pairs: new Map(), micro: null, muet: false, note: '', passes: new Set() }); }
   async prendreMicro() { this.micro = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-  async appeler(cible) { if (this.etat !== 'libre') return; this.commencer(nouveauCode(), cible, this.moi); if (!await this.entrer()) return; this.envoyer({ type: 'sonne', appel: this.appel, a: cible }); this.minuterie = setTimeout(() => { if (!this.lies()) this.finir('Pas de réponse. L’appli doit être ouverte chez l’autre.'); }, 40000); }
-  commencer(appel, cible, de) { Object.assign(this, { appel, cible, de, note: '', muet: false, debut: 0, duo: !!cible, vus: false }); }
+  async appeler(cible) { if (this.etat !== 'libre') return; this.commencer(nouveauCode(), cible, this.moi); if (!await this.entrer()) return; this.sonner(this.appel, 0); this.minuterie = setTimeout(() => { if (!this.lies()) this.finir(this.absent?.(cible) || 'Pas de réponse.'); }, 60000); }
+  // La sonnerie est répétée : quelqu'un qui ouvre l'appli depuis la notification la reçoit encore. prevenir(cible, appel, manque) envoie la notification.
+  sonner(ap, n) { if (this.appel !== ap || this.cible && this.lies() || n > 14) return; this.sonnee = true; this.envoyer({ type: 'sonne', appel: ap, a: this.cible }); if (n % 3 === 0 && n < 10) this.prevenir?.(this.cible, ap); this.relance = setTimeout(() => this.sonner(ap, n + 1), 4000); }
+  commencer(appel, cible, de) { Object.assign(this, { appel, cible, de, note: '', muet: false, debut: 0, duo: !!cible, vus: false, sonnee: false, refuse: false }); }
   async entrer() {
     const ap = this.appel; this.etat = 'encours'; this.change(); try { await this.prendreMicro(); } catch { this.finir('Micro refusé. Autorise-le pour ce site dans les réglages du navigateur.', true); return false; }
     if (this.appel !== ap || this.etat !== 'encours') { this.couperMicro(); return false; } this.annoncer(); this.rappel = setInterval(() => this.annoncer(), 4000); return true;
@@ -16,7 +18,7 @@ class Telephone {
   refuser() { if (this.etat !== 'sonne') return; this.envoyer({ type: 'refus', appel: this.appel, a: this.de }); this.finir('', true); }
   raccrocher() { this.finir(''); }
   couperMicro() { this.micro?.getTracks().forEach(t => t.stop()); this.micro = null; }
-  finir(note, muet) { if (this.etat === 'libre') return; if (this.etat === 'encours' && !muet || this.pairs.size) this.envoyer({ type: 'fin', appel: this.appel }); clearInterval(this.rappel); clearTimeout(this.minuterie); for (const id of [...this.pairs.keys()]) this.fermer(id); this.couperMicro(); this.etat = 'libre'; this.appel = null; this.note = note || ''; this.change(); }
+  finir(note, muet) { if (this.etat === 'libre') return; if (this.etat === 'encours' && !muet || this.pairs.size) this.envoyer({ type: 'fin', appel: this.appel }); if (this.sonnee && !this.vus && !this.refuse) this.prevenir?.(this.cible, this.appel, true); this.passes.add(this.appel); clearInterval(this.rappel); clearTimeout(this.minuterie); clearTimeout(this.relance); for (const id of [...this.pairs.keys()]) this.fermer(id); this.couperMicro(); this.etat = 'libre'; this.appel = null; this.note = note || ''; this.change(); }
   basculerMuet() { this.muet = !this.muet; this.micro?.getAudioTracks().forEach(t => t.enabled = !this.muet); this.change(); }
   lies() { return [...this.pairs.values()].filter(p => p.lie).length; }
   fermer(id) { const p = this.pairs.get(id); if (!p) return; this.pairs.delete(id); clearTimeout(p.garde); p.pc.onconnectionstatechange = null; p.pc.close(); p.son.srcObject = null; p.son.remove(); }
@@ -31,10 +33,10 @@ class Telephone {
   async offrir(id) { const v = this.pairs.get(id); if (v && (v.lie || Date.now() - v.ne < 9000)) return; const p = this.pair(id, nouveauCode()), ap = this.appel; await p.pc.setLocalDescription(await p.pc.createOffer()); const sdp = await this.pret(p.pc); if (this.appel === ap && this.pairs.get(id) === p) this.envoyer({ type: 'offre', appel: ap, a: id, n: p.n, sdp }); }
   async signal(de, s) {
     if (typeof s.appel !== 'string' || s.a && s.a !== this.moi) return;
-    if (s.type === 'sonne') { if (this.etat !== 'libre') { if (s.a && s.appel !== this.appel) this.envoyer({ type: 'refus', appel: s.appel, a: de, occupe: true }); return; } this.commencer(s.appel, s.a ? de : null, de); this.duo = !!s.a; this.etat = 'sonne'; this.minuterie = setTimeout(() => { if (this.etat === 'sonne') this.finir('Appel manqué.', true); }, 40000); return this.change(); }
+    if (s.type === 'sonne') { if (this.passes.has(s.appel)) return; if (this.etat !== 'libre') { if (s.a && s.appel !== this.appel) this.envoyer({ type: 'refus', appel: s.appel, a: de, occupe: true }); return; } this.commencer(s.appel, s.a ? de : null, de); this.duo = !!s.a; this.etat = 'sonne'; this.minuterie = setTimeout(() => { if (this.etat === 'sonne') this.finir('Appel manqué.', true); }, 60000); return this.change(); }
     if (s.appel !== this.appel) return;
     if (s.type === 'fin') { if (this.etat === 'sonne') { if (de === this.de) this.finir('Appel manqué.', true); return; } this.fermer(de); if (this.duo || this.vus && !this.pairs.size) this.finir('Appel terminé.', true); else this.change(); return; }
-    if (s.type === 'refus') { if (this.duo) this.finir(s.occupe ? 'Déjà en appel.' : 'Appel refusé.', true); return; }
+    if (s.type === 'refus') { if (this.duo) this.refuse = true, this.finir(s.occupe ? 'Déjà en appel.' : 'Appel refusé.', true); return; }
     if (this.etat !== 'encours' || !this.micro) return;
     // un seul des deux propose la liaison : celui dont l'identifiant est le plus petit
     if (s.type === 'la') { if (this.moi < de) this.offrir(de).catch(() => this.fermer(de)); else if (!s.rep && !this.pairs.get(de)?.lie) this.envoyer({ type: 'la', appel: this.appel, a: de, rep: true }); }

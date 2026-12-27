@@ -17,5 +17,8 @@ Sur le téléphone : ouvrir l'adresse, puis « Ajouter à l'écran d'accueil ».
 - Alerte chute : seuils `CHOC` et `CALME` dans `calculs.js`, à ajuster sur de vraies descentes.
 - Mise en ligne : le site est servi depuis la branche `gh-pages`, copie de `main`.
 
+- Suivi téléphone verrouillé : l'appli OwnTracks (iPhone, Android) publie sur le relais HiveMQ, sujet `<groupe>/<membre>.o`, chiffré avec une clé tirée du code du groupe. Déchiffrement par `nacl.js` (TweetNaCl 1.0.3, domaine public).
+- Notifications d'appel et de message, appli fermée : `notifs.js`, avec le relais du dossier `notifs/`. Masquées tant que `RELAIS_NOTIFS` est vide.
+
 ## Fichiers
 `calculs.js` neige, note, analyse GPS · `relais.js` liaison du groupe · `appel.js` appels et vocaux · `app.js` interface · `stations.js` liste des stations · `meteo-secours.json` météo figée, utilisée seulement si le service ne répond pas · `exemple.json` journée fabriquée.

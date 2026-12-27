@@ -78,13 +78,23 @@
     <label class="champ" for="gCode">Tu as reçu un code ?<input id="gCode" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="12 caractères, ou le lien"></label>
     <div class="actions"><button id="gRejoindre" type="button">Rejoindre</button><button id="gEx" type="button">Voir un groupe d’exemple</button></div>
     <p id="gMsg" role="status"></p>
+    <div id="otRappel" hidden><p>OwnTracks envoie peut-être encore ta position au groupe que tu as quitté.</p><a class="bouton fort otStop" href="#">Arrêter OwnTracks</a></div>
   </div>
   <div id="gActif" hidden>
     <div class="deux">
       <section><h1 id="gTitre">Mon groupe</h1><p id="gEtat" role="status"></p><div id="carteG" class="carte"></div><p class="carteInfo" id="infoG"></p>
         <div id="guide" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path id="fleche" d="M50 8 82 88 50 70 18 88z"/></svg><div><h2 id="guNom"></h2><b class="n" id="guDist"></b></div><button id="guFin" type="button">Fermer</button><span id="guTxt"></span></div>
-        <div class="actions"><button id="gVers" type="button" hidden>Aller au rendez-vous</button><button id="gPartage" type="button" aria-pressed="false">Partager ma position</button><button id="gPoche" class="poche" type="button" hidden>Mode poche, écran noir</button><button id="gRdv" type="button">Rendez-vous sur la carte</button></div></section>
-      <section><div class="actions parler"><button id="gAppel" class="fort" type="button">Appeler le groupe</button><button id="gVocal" type="button" aria-pressed="false">Envoyer un vocal</button></div><ul id="gMembres"></ul>
+        <div class="actions"><button id="gVers" type="button" hidden>Aller au rendez-vous</button><button id="gPartage" type="button" aria-pressed="false">Partager ma position</button><button id="gPoche" class="poche" type="button" hidden>Mode poche, écran noir</button><button id="gRdv" type="button">Rendez-vous sur la carte</button></div>
+        <details id="verrou"><summary>Suivi téléphone verrouillé</summary>
+          <p id="otEtat" role="status"></p>
+          <p>L’appli gratuite OwnTracks envoie ta position à ton groupe, même téléphone verrouillé. Tes potes te voient ici, sur la carte de Ski Pyrénées.</p>
+          <p><b>La première fois</b></p>
+          <ol class="etapes"><li><a id="otStore" target="_blank" rel="noopener">Installe OwnTracks</a> et ouvre-la. Accepte la position, puis choisis « Toujours » dans les réglages du téléphone.</li><li id="otAuto"></li><li>Reviens ici, touche « Relier à mon groupe », puis confirme dans OwnTracks.</li></ol>
+          <div class="actions"><a class="bouton fort" id="otLier" href="#">Relier à mon groupe</a><a class="bouton otStop" href="#">Arrêter le suivi</a></div>
+          <p>Attends que l’état passe à « Ça marche », puis verrouille. Refais « Relier » à chaque nouveau groupe, et « Arrêter » en fin de journée.</p>
+          <p id="otGpx">Pour ta trace du jour : dans OwnTracks, Infos de statut, « Export GPX », puis importe le fichier dans Carnet.</p>
+        </details></section>
+      <section><div class="actions parler"><button id="gAppel" class="fort" type="button">Appeler le groupe</button><button id="gVocal" type="button" aria-pressed="false">Envoyer un vocal</button></div><div id="nt" hidden><p id="ntTxt" role="status"></p><button id="ntOui" type="button">Activer les notifications</button></div><ul id="gMembres"></ul>
         <h2>Classement du jour</h2><div id="clTri" role="radiogroup" aria-label="Classer par"><button type="button" role="radio" data-k="d">Dénivelé</button><button type="button" role="radio" data-k="r">Descentes</button><button type="button" role="radio" data-k="v">Vitesse max</button></div><ol id="clListe"></ol>
         <h2>Messages</h2><label class="coche" for="gAuto"><input id="gAuto" type="checkbox"> Lire les vocaux dès qu’ils arrivent</label><div id="gFil" role="log" aria-live="polite"></div><div class="rapides" id="gRapides"></div>
         <form id="gForm"><input id="gTxt" maxlength="140" placeholder="Écrire au groupe" aria-label="Écrire au groupe" autocomplete="off"><button type="submit" class="fort">Envoyer</button></form>
@@ -119,7 +129,9 @@
 <script src="leaflet/leaflet.js"></script>
 <script src="stations.js"></script>
 <script src="calculs.js"></script>
+<script src="nacl.js"></script>
 <script src="relais.js"></script>
+<script src="notifs.js"></script>
 <script src="appel.js"></script>
 <script src="app.js"></script>
 </body>
