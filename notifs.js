@@ -24,7 +24,7 @@ const Notifs = {
     const ikm = await tirer(ecdh, de64(n.a), colle(u8('WebPush: info\0'), ua, moi), 32), cek = await tirer(ikm, sel, u8('Content-Encoding: aes128gcm\0'), 16), iv = await tirer(ikm, sel, u8('Content-Encoding: nonce\0'), 12);
     return colle(sel, [0, 0, 16, 0, 65], moi, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']), colle(u8(texte), [2]))));
   },
-  // o : { t titre, x texte, g étiquette qui remplace la notification précédente }
+  // o : { t titre, x texte, g étiquette qui remplace la notification précédente, c appel concerné }
   async prevenir(n, o, ttl) { if (!this.adresse()) return false; try { return (await fetch(this.adresse(), { method: 'POST', body: JSON.stringify({ vers: n.e, auth: await this.signer(n), corps: b64(await this.chiffrer(n, JSON.stringify(o))), ttl, sujet: o.g }) })).ok; } catch { return false; } },
   async effacer() { try { const reg = await navigator.serviceWorker?.getRegistration(); (await reg?.getNotifications?.() || []).forEach(x => x.close()); } catch { } }
 };
