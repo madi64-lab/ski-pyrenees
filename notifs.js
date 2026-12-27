@@ -1,7 +1,7 @@
 // Notifications d'appel et de message, appli fermée. Chaque téléphone donne à son groupe, dans son état chiffré,
 // de quoi le prévenir : son adresse de notification et la clé qui signe. L'appelant chiffre et signe lui-même (RFC 8291 et 8292),
 // le relais (dossier notifs/) ne fait que transmettre. Adresse vide : les notifications sont masquées dans l'appli.
-const RELAIS_NOTIFS = '';
+const RELAIS_NOTIFS = 'https://ski-pyrenees-notifs.skipyr64.workers.dev/';
 const b64 = b => { let s = ''; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s); }, b64u = b => b64(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), de64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const EC = { name: 'ECDH', namedCurve: 'P-256' }, EDS = { name: 'ECDSA', namedCurve: 'P-256' };
 const Notifs = {
