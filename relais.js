@@ -34,7 +34,8 @@ class Groupe {
   reprendre() { this.liens.forEach(l => l.reprendre()); }
   relies() { return this.liens.filter(l => l.pret).length; }
   // Suivi téléphone verrouillé : l'appli OwnTracks publie sur « id.o », chiffré avec cleOT (secretbox de libsodium)
-  configOT() { return { _type: 'configuration', mode: 0, host: 'broker.hivemq.com', port: 8883, tls: true, ws: false, auth: false, usePassword: false, username: '', password: '', mqttProtocolLevel: 4, cleanSession: true, keepalive: 60, clientId: 'skiot' + this.id, deviceId: this.id, tid: 'SK', pubTopicBase: `${this.sujet}/${this.id}.o`, pubQos: 1, pubRetain: true, sub: false, cmd: false, extendedData: false, encryptionKey: this.cleOT, monitoring: 2, locatorDisplacement: 30, locatorInterval: 60, moveModeLocatorInterval: 5, days: 1 }; }
+  // username obligatoire : sans lui, OwnTracks n'envoie aucune position, même sans authentification
+  configOT() { return { _type: 'configuration', mode: 0, host: 'broker.hivemq.com', port: 8883, tls: true, ws: false, auth: false, usePassword: false, username: 'ski', password: '', mqttProtocolLevel: 4, cleanSession: true, keepalive: 60, clientId: 'skiot' + this.id, deviceId: this.id, tid: 'SK', pubTopicBase: `${this.sujet}/${this.id}.o`, pubQos: 1, pubRetain: true, sub: false, cmd: false, extendedData: false, encryptionKey: this.cleOT, monitoring: 2, locatorDisplacement: 30, locatorInterval: 60, moveModeLocatorInterval: 5, days: 1 }; }
   entrantOT(id, c) {
     if (c.length > 8000) return; if (!c.length) return this.verrou?.(id, null);
     try { const e = JSON.parse(new TextDecoder().decode(c)); if (e._type !== 'encrypted') return; const b = Uint8Array.from(atob(e.data), x => x.charCodeAt(0)), k = new Uint8Array(32); k.set(u8(this.cleOT)); const m = nacl.secretbox.open(b.slice(24), b.slice(0, 24), k); if (!m) return; const o = JSON.parse(new TextDecoder().decode(m)); if (o._type === 'location') this.verrou?.(id, o); } catch { }
