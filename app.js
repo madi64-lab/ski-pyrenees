@@ -33,8 +33,15 @@ async function chargerDetail(s) {
   if (enDirect || !ARTEFACT) try { const d = await api([[s.lat, s.lon, s.bas], [s.lat, s.lon, s.haut]]); details[s.id] = { t: Date.now(), d }; garder('d.' + s.id, details[s.id]); return d; } catch { }
   const l = lire('d.' + s.id, null), z = await lireSecours(); if (l && (!z || l.t >= z.t)) return l.d; return z?.lieux[s.id] || null;
 }
-const VILLES = { Toulouse: [43.605, 1.444], Tarbes: [43.233, .078], Pau: [43.295, -.371], Bayonne: [43.493, -1.475], Bordeaux: [44.838, -.579], Foix: [42.965, 1.605], Perpignan: [42.699, 2.895], Montpellier: [43.611, 3.877], Saragosse: [41.649, -.889], Barcelone: [41.387, 2.168] };
-let moi = null; const depart = () => PREF.ville === 'moi' && moi ? moi : VILLES[PREF.ville] || VILLES.Toulouse;
+const REGIONS = {
+  'Pays basque et Landes': { 'Anglet': [43.489, -1.519], 'Bayonne': [43.493, -1.473], 'Biarritz': [43.481, -1.557], 'Dax': [43.71, -1.054], 'Hendaye': [43.358, -1.774], 'Mont-de-Marsan': [43.89, -0.497], 'Saint-Jean-de-Luz': [43.389, -1.663] },
+  'Béarn et Bigorre': { 'Bagnères-de-Bigorre': [43.064, 0.15], 'Lannemezan': [43.125, 0.384], 'Lourdes': [43.1, -0.05], 'Oloron-Sainte-Marie': [43.194, -0.611], 'Orthez': [43.488, -0.773], 'Pau': [43.311, -0.356], 'Tarbes': [43.233, 0.083] },
+  'Autour de Toulouse': { 'Albi': [43.93, 2.148], 'Auch': [43.645, 0.588], 'Cahors': [44.449, 1.437], 'Castres': [43.606, 2.24], 'Colomiers': [43.611, 1.335], 'Montauban': [44.018, 1.364], 'Muret': [43.46, 1.326], 'Rodez': [44.353, 2.573], 'Saint-Gaudens': [43.108, 0.723], 'Toulouse': [43.604, 1.444] },
+  'Ariège et Méditerranée': { 'Béziers': [43.341, 3.214], 'Carcassonne': [43.214, 2.352], 'Castelnaudary': [43.318, 1.954], 'Foix': [42.96, 1.608], 'Limoux': [43.055, 2.222], 'Narbonne': [43.184, 3.001], 'Pamiers': [43.117, 1.611], 'Perpignan': [42.698, 2.895], 'Prades': [42.617, 2.422], 'Saint-Girons': [42.985, 1.146] },
+  'Plus loin en France': { 'Agen': [44.202, 0.621], 'Angoulême': [45.65, 0.153], 'Arcachon': [44.661, -1.173], 'Bergerac': [44.852, 0.482], 'Bordeaux': [44.84, -0.581], 'Brive-la-Gaillarde': [45.159, 1.533], 'La Rochelle': [46.163, -1.152], 'Limoges': [45.834, 1.248], 'Lyon': [45.748, 4.847], 'Marseille': [43.297, 5.381], 'Montpellier': [43.611, 3.877], 'Nantes': [47.217, -1.553], 'Nîmes': [43.834, 4.36], 'Paris': [48.853, 2.349], 'Périgueux': [45.187, 0.714] },
+  'Espagne et Andorre': { 'Andorre-la-Vieille': [42.508, 1.521], 'Barcelone': [41.389, 2.159], 'Bilbao': [43.263, -2.925], 'Gérone': [41.983, 2.825], 'Huesca': [42.136, -0.409], 'Lérida': [41.617, 0.622], 'Pampelune': [42.817, -1.643], 'Saint-Sébastien': [43.313, -1.975], 'Saragosse': [41.656, -0.877] }
+}, VILLES = Object.assign({}, ...Object.values(REGIONS)); // coordonnées GeoNames
+let moi = null; const depart = () => PREF.ville === 'moi' && moi ? moi : PREF.ville === 'lieu' && PREF.lieu ? PREF.lieu.p : VILLES[PREF.ville] || VILLES.Toulouse;
 const nomJour = (j, o) => new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', ...o });
 const titreJour = j => j === AUJ ? 'aujourd’hui' : j === jourPlus(AUJ, 1) ? 'demain' : nomJour(j, { weekday: 'long' });
 
@@ -351,8 +358,17 @@ $('bPos').onclick = () => { if (!navigator.geolocation) { $('pos').textContent =
 $('bCopie').onclick = async () => { try { await navigator.clipboard.writeText(message); $('msgPos').textContent = 'Message copié : colle-le dans un SMS.'; } catch { $('msgPos').textContent = message; } };
 
 // ===== Commandes =====
-$('ville').innerHTML = Object.keys(VILLES).map(v => `<option>${v}</option>`).join('') + '<option value="moi">Ma position</option>';
-for (const k of ['tri', 'pays', 'ville']) { $(k).value = PREF[k]; if ($(k).selectedIndex < 0) { $(k).selectedIndex = 0; PREF[k] = $(k).value; } $(k).onchange = () => { PREF[k] = $(k).value; if (k === 'ville' && PREF.ville === 'moi') localiser(); garderPref(); if (dateDonnees) dessinerListe(); }; }
+{ const l = PREF.lieu; PREF.lieu = l && typeof l.n === 'string' && num(l.p?.[0]) != null && num(l.p?.[1]) != null ? l : null; }
+function remplirVilles() { $('ville').innerHTML = `<option value="moi">Ma position</option>${PREF.lieu ? `<option value="lieu">${ech(PREF.lieu.n)}</option>` : ''}<option value="autre">Autre ville…</option>` + Object.entries(REGIONS).map(([r, l]) => `<optgroup label="${r}">${Object.keys(l).map(v => `<option>${v}</option>`).join('')}</optgroup>`).join(''); }
+remplirVilles(); if (!VILLES[PREF.ville] && PREF.ville !== 'moi' && !(PREF.ville === 'lieu' && PREF.lieu)) PREF.ville = 'Toulouse';
+// Recherche d'une commune quelconque (service de lieux d'Open-Meteo)
+let trouves = []; $('viForm').onsubmit = async e => {
+  e.preventDefault(); const q = $('viNom').value.trim(); if (q.length < 2) return void ($('viMsg').textContent = 'Écris au moins 2 lettres.'); $('viMsg').textContent = 'Recherche…'; $('viListe').innerHTML = ''; trouves = [];
+  try { const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=8&language=fr&name=' + encodeURIComponent(q), { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw 0; if (q !== $('viNom').value.trim()) return; trouves = ((await r.json()).results || []).filter(x => texte(x.name, 60) && num(x.latitude) != null && num(x.longitude) != null); $('viMsg').textContent = trouves.length ? '' : 'Aucune ville trouvée. Vérifie l’orthographe.'; $('viListe').innerHTML = trouves.map((x, i) => `<button type="button" data-vi="${i}">${ech(x.name)}<small>${ech([x.admin2, x.country].filter(Boolean).join(', '))}</small></button>`).join(''); } catch { $('viMsg').textContent = 'Recherche impossible. Vérifie ta connexion.'; }
+};
+$('viListe').onclick = e => { const b = e.target.closest('[data-vi]'); if (!b) return; const x = trouves[b.dataset.vi]; PREF.lieu = { n: x.name, p: [x.latitude, x.longitude] }; PREF.ville = 'lieu'; garderPref(); remplirVilles(); $('ville').value = 'lieu'; $('dlgVille').close(); if (dateDonnees) dessinerListe(); };
+$('viNon').onclick = () => $('dlgVille').close();
+for (const k of ['tri', 'pays', 'ville']) { $(k).value = PREF[k]; if ($(k).selectedIndex < 0) { $(k).selectedIndex = 0; PREF[k] = $(k).value; } $(k).onchange = () => { if (k === 'ville' && $(k).value === 'autre') { $(k).value = PREF.ville; $('viNom').value = $('viMsg').textContent = $('viListe').innerHTML = ''; $('dlgVille').showModal(); return; } PREF[k] = $(k).value; if (k === 'ville' && PREF.ville === 'moi') localiser(); garderPref(); if (dateDonnees) dessinerListe(); }; }
 function localiser() { const rate = e => { PREF.ville = $('ville').value = 'Toulouse'; garderPref(); if (dateDonnees) dessinerListe(); $('etat').hidden = false; $('etat').textContent = msgGPS(e) + ' Distances comptées depuis Toulouse.'; }; if (!navigator.geolocation) return rate({ code: 2 }); navigator.geolocation.getCurrentPosition(q => { moi = [q.coords.latitude, q.coords.longitude]; if (dateDonnees) dessinerListe(); }, rate, { timeout: 15000, maximumAge: 600000 }); }
 $('cherche').oninput = () => { if (dateDonnees) dessinerListe(); };
 $('jours').onclick = $('fiche').onclick = e => { const b = e.target.closest('button[data-j]'); if (b) { JOUR = b.dataset.j; dessiner(); } };

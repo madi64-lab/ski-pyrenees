@@ -125,6 +125,7 @@
 <div id="poche" role="button" tabindex="0" aria-label="Mode poche. Appuie 2 secondes, ou touche Échap, pour rouvrir." hidden><div id="poTxt"><b id="poVit"></b><span id="poEtat"></span><span>Appuie 2 secondes pour rouvrir</span></div></div>
 <div id="avis" role="alert" hidden></div>
 <dialog id="chute" aria-labelledby="chTitre"><h2 id="chTitre">Tu es tombé ? Ça va ?</h2><p id="chTxt" role="status"></p><button id="chOk" type="button">Je vais bien</button><a id="ch112" class="bouton" href="tel:112">Appeler le 112</a><button id="chVite" type="button">Prévenir mon groupe tout de suite</button></dialog>
+<dialog id="dlgVille" aria-labelledby="viTitre"><h2 id="viTitre">Ta ville de départ</h2><form id="viForm"><input id="viNom" type="search" aria-label="Nom de la ville" placeholder="Nom de la ville" autocomplete="off" maxlength="60"><button class="fort">Chercher</button></form><p id="viMsg" role="status"></p><div id="viListe"></div><button id="viNon" type="button">Annuler</button></dialog>
 <dialog id="dlg"><p id="dlgTxt"></p><div class="actions"><button id="dlgOui" class="fort" type="button">Oui</button><button id="dlgNon" type="button">Annuler</button></div></dialog>
 <script src="leaflet/leaflet.js"></script>
 <script src="stations.js"></script>
