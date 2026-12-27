@@ -380,5 +380,10 @@ function aller() { const inv = /^#groupe-([A-Za-z2-9]{12})$/.exec(location.hash)
 addEventListener('hashchange', aller); let lw = innerWidth; addEventListener('resize', () => { if (innerWidth !== lw) { lw = innerWidth; if (coupeArgs) dessinerCoupe(...coupeArgs); } });
 if (PREF.ville === 'moi') localiser(); { const g = lire('groupe', null); if (g?.code && propre(g.etat)) gOuvrir(g.code, g); } aller(); chargerTout();
 bd('readonly', 'cours', s => s.get('x')).then(c => { if (c?.pts?.length && !cours) { location.hash = 'tracer'; carteLive(); demarrer(c); chActiver(); } }).catch(() => { });
-if (!ARTEFACT && 'serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+if (!ARTEFACT && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // Mise à jour automatique : cherchée à chaque retour dans l'appli, appliquée dès que rien n'est en cours
+  let avant = !!navigator.serviceWorker.controller; let neuve = false; const appliquer = () => { if (neuve && !cours && !vocalEnCours && (!G || G.ex || G.tel.etat === 'libre') && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) { neuve = false; location.reload(); } };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!avant) return void (avant = true); if (!neuve) setInterval(appliquer, 5000); neuve = true; appliquer(); });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { r.update().catch(() => { }); appliquer(); } })).catch(() => { });
+}
 }
