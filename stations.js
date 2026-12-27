@@ -54,3 +54,6 @@ function proche(a, b) { // au plus une lettre en trop, en moins ou différente
 function trouve(s, q) { // chaque mot tapé doit commencer un mot du nom, ou lui ressembler à une lettre près
   const n = mots(`${s.nom} ${s.zone} ${ALIAS[s.id] || ''}`), colle = n.join(''); return mots(q).every(m => n.some(w => w.startsWith(m) || m.length > 4 && [-1, 0, 1].some(k => proche(m, w.slice(0, m.length + k)))) || m.length > 4 && colle.includes(m));
 }
+// Bulletins d'avalanche officiels
+const BULLETINS = { FR: ['Météo-France', 'https://meteofrance.com/meteo-montagne/pyrenees/risques-avalanche'], AD: ['Meteo.ad', 'https://www.meteo.ad/estatneu'], ARAGON: ['AEMET', 'https://www.aemet.es/es/eltiempo/prediccion/montana/boletin_peligro_aludes'], CAT: ['ICGC', 'https://bpa.icgc.cat/'] };
+const bulletin = s => BULLETINS[s.pays === 'ES' ? s.zone === 'Aragon' ? 'ARAGON' : 'CAT' : s.pays];

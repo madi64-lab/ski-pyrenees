@@ -76,6 +76,19 @@ function analyser(tous) {
   }
   return { p, a, v, cum, segs, runs, vmax: runs.reduce((m, r) => Math.max(m, r.vmax), 0), den: somme(runs.map(r => r.den)), dist: somme(runs.map(r => r.dist)), duree: p[n - 1][0] - p[0][0], alt: a[n - 1], vNow: v[n - 1] };
 }
+// Chute possible : un gros choc, puis un téléphone presque immobile. mesure() renvoie true quand il faut demander si ça va.
+const CHOC = 44, CALME = 15000; // m/s², ms. Réglages prudents, à ajuster sur de vraies descentes.
+class Chute {
+  constructor() { this.choc = 0; this.calme = 0; this.der = 0; }
+  mesure(t, g, vitesse) { // g : accélération totale, pesanteur comprise ; vitesse GPS en m/s ou null
+    const trou = t - this.der > 2000; this.der = t; if (g > CHOC) { this.choc = t; this.calme = 0; return false; } if (!this.choc) return false;
+    if (t - this.choc > 60000) { this.choc = 0; return false; } if (t - this.choc < 3000) return false;
+    if (trou || !this.calme || Math.abs(g - 9.81) > 2.5 || vitesse > 2) { this.calme = t; return false; } if (t - this.calme < CALME) return false; this.choc = 0; return true;
+  }
+}
+// Cap en degrés depuis le nord pour aller de a,b vers c,d
+const cap = (a, b, c, d) => { const y = Math.sin((d - b) * RAD) * Math.cos(c * RAD), x = Math.cos(a * RAD) * Math.sin(c * RAD) - Math.sin(a * RAD) * Math.cos(c * RAD) * Math.cos((d - b) * RAD); return (Math.atan2(y, x) / RAD + 360) % 360; };
+const ROSE = ['au nord', 'au nord-est', 'à l’est', 'au sud-est', 'au sud', 'au sud-ouest', 'à l’ouest', 'au nord-ouest'], versOu = c => ROSE[Math.round(c / 45) % 8];
 function lireGPX(txt) {
   const x = new DOMParser().parseFromString(txt, 'text/xml'); if (x.querySelector('parsererror')) throw new Error('illisible');
   const pts = [...x.getElementsByTagNameNS('*', 'trkpt')].map(e => { const g = k => e.getElementsByTagNameNS('*', k)[0]?.textContent, el = parseFloat(g('ele')), s = parseFloat(g('speed')); return [Date.parse(g('time')), +e.getAttribute('lat'), +e.getAttribute('lon'), isFinite(el) ? el : null, null, isFinite(s) ? s : null]; }).filter(q => isFinite(q[0]) && isFinite(q[1]) && isFinite(q[2])).sort((a, b) => a[0] - b[0]);
@@ -83,4 +96,4 @@ function lireGPX(txt) {
 }
 const ech = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const ecrireGPX = (nom, pts) => `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Ski Pyrénées" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${ech(nom)}</name><trkseg>\n${pts.map(q => `<trkpt lat="${q[1].toFixed(6)}" lon="${q[2].toFixed(6)}">${q[3] != null ? `<ele>${q[3].toFixed(1)}</ele>` : ''}<time>${new Date(q[0]).toISOString()}</time></trkpt>`).join('\n')}\n</trkseg></trk></gpx>\n`;
-if (typeof module !== 'undefined') module.exports = { analyser, noter, resumeJour, neigeCm, jourPlus, distance };
+if (typeof module !== 'undefined') module.exports = { analyser, noter, resumeJour, neigeCm, jourPlus, distance, Chute, cap, versOu };

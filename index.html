@@ -31,9 +31,10 @@
       <div id="outils">
         <input id="cherche" type="search" placeholder="Chercher une station" aria-label="Chercher une station" autocomplete="off">
         <label for="tri">Trier par <select id="tri"><option value="note">Meilleures conditions</option><option value="fraiche">Neige fraîche</option><option value="proche">Proximité</option><option value="vent">Vent le plus faible</option><option value="nom">Nom</option></select></label>
-        <label for="pays">Pays <select id="pays"><option value="">Tous</option><option value="FR">France</option><option value="AD">Andorre</option><option value="ES">Espagne</option></select></label>
+        <label for="pays">Afficher <select id="pays"><option value="">Toutes</option><option value="fav">Mes favoris</option><option value="FR">France</option><option value="AD">Andorre</option><option value="ES">Espagne</option></select></label>
         <label for="ville">Départ <select id="ville"></select></label>
       </div>
+      <button id="meilleur" type="button" hidden></button>
       <ol id="liste"></ol>
       <details id="methode"><summary>D’où viennent ces chiffres</summary>
         <p>Les kilomètres sont à vol d’oiseau. Prévisions Open-Meteo (modèles des services météo nationaux), recalculées à l’altitude du bas et du haut de chaque station, actualisées toutes les heures.</p>
@@ -60,7 +61,8 @@
     </dl>
     <div class="actions"><button id="bStart" class="fort" type="button">Démarrer</button><button id="bPause" type="button" hidden>Pause</button><button id="bStop" type="button" hidden>Terminer</button></div>
   </div>
-  <div id="carteLive" class="carte" aria-label="Carte de la trace en cours"></div>
+  <div id="colTrace"><div id="carteLive" class="carte" aria-label="Carte de la trace en cours"></div>
+  <label class="coche" for="chOn"><input id="chOn" type="checkbox"> Alerte chute (à l’essai)</label><p class="aide" id="chNote">Après un gros choc suivi d’immobilité, l’appli te demande si ça va. Sans réponse en 30 secondes, elle prévient ton groupe et partage ta position. Elle peut rater une chute ou se tromper : elle n’appelle pas les secours.</p></div>
   <p class="aide">Un site web ne peut pas suivre le GPS écran éteint : l’appli garde l’écran allumé pendant l’enregistrement. Compte une batterie bien chargée. Si l’appli se ferme, la trace reprend où elle en était.</p>
 </main>
 
@@ -78,8 +80,10 @@
   <div id="gActif" hidden>
     <div class="deux">
       <section><h1 id="gTitre">Mon groupe</h1><p id="gEtat" role="status"></p><div id="carteG" class="carte"></div><p class="carteInfo" id="infoG"></p>
-        <div class="actions"><button id="gPartage" type="button" aria-pressed="false">Partager ma position</button><button id="gRdv" type="button">Rendez-vous sur la carte</button></div></section>
+        <div id="guide" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path id="fleche" d="M50 8 82 88 50 70 18 88z"/></svg><div><h2 id="guNom"></h2><b class="n" id="guDist"></b></div><button id="guFin" type="button">Fermer</button><span id="guTxt"></span></div>
+        <div class="actions"><button id="gVers" type="button" hidden>Aller au rendez-vous</button><button id="gPartage" type="button" aria-pressed="false">Partager ma position</button><button id="gRdv" type="button">Rendez-vous sur la carte</button></div></section>
       <section><div class="actions parler"><button id="gAppel" class="fort" type="button">Appeler le groupe</button><button id="gVocal" type="button" aria-pressed="false">Envoyer un vocal</button></div><ul id="gMembres"></ul>
+        <h2>Classement du jour</h2><div id="clTri" role="radiogroup" aria-label="Classer par"><button type="button" role="radio" data-k="d">Dénivelé</button><button type="button" role="radio" data-k="r">Descentes</button><button type="button" role="radio" data-k="v">Vitesse max</button></div><ol id="clListe"></ol>
         <h2>Messages</h2><label class="coche" for="gAuto"><input id="gAuto" type="checkbox"> Lire les vocaux dès qu’ils arrivent</label><div id="gFil" role="log" aria-live="polite"></div><div class="rapides" id="gRapides"></div>
         <form id="gForm"><input id="gTxt" maxlength="140" placeholder="Écrire au groupe" aria-label="Écrire au groupe" autocomplete="off"><button type="submit" class="fort">Envoyer</button></form>
         <div class="actions"><button id="gInviter" type="button">Inviter</button><button id="gQuitter" type="button">Quitter le groupe</button></div></section>
@@ -102,11 +106,12 @@
   <section id="ici"><h2>Où je suis</h2><p id="pos">Position pas encore demandée.</p><div class="actions"><button id="bPos" class="fort" type="button">Trouver ma position</button><button id="bCopie" type="button" hidden>Copier le message</button></div><p id="msgPos" role="status"></p></section>
   <div class="deux egal">
     <section><h2>Dans l’ordre</h2><ol class="etapes"><li><b>Protéger.</b> Plante des skis en croix en amont du blessé.</li><li><b>Alerter.</b> Appelle le 112 ou le poste de secours de la station. Donne le lieu, la piste, le numéro du jalon, le nombre de blessés.</li><li><b>Couvrir.</b> Isole du froid. Ne déplace pas le blessé et n’enlève pas son casque.</li><li><b>Rester joignable.</b> Ne raccroche pas en premier et garde de la batterie.</li></ol></section>
-    <section><h2>Avant de sortir des pistes</h2><ul class="etapes"><li>Lis le bulletin d’estimation du risque d’avalanche du massif, publié chaque jour en saison par Météo-France.</li><li>Prends un DVA allumé, une pelle et une sonde, et sache t’en servir.</li><li>Ne pars pas seul, et dis à quelqu’un où tu vas.</li></ul><p><a href="https://www.google.com/search?q=bulletin+risque+avalanche+BERA+Pyr%C3%A9n%C3%A9es+M%C3%A9t%C3%A9o-France">Chercher le bulletin avalanche du jour</a></p><p><a href="https://meteofrance.com/vigilance-et-securite/avalanche-quels-dangers-comment-reagir-et-sinformer">Avalanche : comment réagir, par Météo-France</a></p></section>
+    <section><h2>Avant de sortir des pistes</h2><ul class="etapes"><li>Lis le bulletin d’estimation du risque d’avalanche du massif, publié chaque jour en saison par Météo-France.</li><li>Prends un DVA allumé, une pelle et une sonde, et sache t’en servir.</li><li>Ne pars pas seul, et dis à quelqu’un où tu vas.</li></ul><p>Bulletin avalanche officiel :</p><div class="liens" id="bulletins"></div><p><a href="https://meteofrance.com/vigilance-et-securite/avalanche-quels-dangers-comment-reagir-et-sinformer">Avalanche : comment réagir, par Météo-France</a></p></section>
   </div>
 </main>
 <div id="appel" role="dialog" aria-label="Appel" hidden><div><b id="apNom"></b><span id="apEtat" role="status"></span></div><div class="actions"><button id="apOui" type="button">Décrocher</button><button id="apMuet" type="button" aria-pressed="false">Couper le micro</button><button id="apNon" class="fort" type="button">Raccrocher</button></div></div>
 <div id="avis" role="alert" hidden></div>
+<dialog id="chute" aria-labelledby="chTitre"><h2 id="chTitre">Tu es tombé ? Ça va ?</h2><p id="chTxt" role="status"></p><button id="chOk" type="button">Je vais bien</button><a id="ch112" class="bouton" href="tel:112">Appeler le 112</a><button id="chVite" type="button">Prévenir mon groupe tout de suite</button></dialog>
 <dialog id="dlg"><p id="dlgTxt"></p><div class="actions"><button id="dlgOui" class="fort" type="button">Oui</button><button id="dlgNon" type="button">Annuler</button></div></dialog>
 <script src="leaflet/leaflet.js"></script>
 <script src="stations.js"></script>

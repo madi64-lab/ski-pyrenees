@@ -14,5 +14,8 @@ Sur le téléphone : ouvrir l'adresse, puis « Ajouter à l'écran d'accueil ».
 
 - Appels : WebRTC direct entre téléphones, serveurs STUN publics de Google et Cloudflare. Pour que les appels passent sur tous les réseaux mobiles, ajouter un serveur TURN dans `GLACE` (`appel.js`).
 
+- Alerte chute : seuils `CHOC` et `CALME` dans `calculs.js`, à ajuster sur de vraies descentes.
+- Mise en ligne : le site est servi depuis la branche `gh-pages`, copie de `main`.
+
 ## Fichiers
 `calculs.js` neige, note, analyse GPS · `relais.js` liaison du groupe · `appel.js` appels et vocaux · `app.js` interface · `stations.js` liste des stations · `meteo-secours.json` météo figée, utilisée seulement si le service ne répond pas · `exemple.json` journée fabriquée.
