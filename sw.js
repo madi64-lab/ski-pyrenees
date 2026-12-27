@@ -1,5 +1,5 @@
 // Garde l'appli utilisable sans réseau. Changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'ski-8', FICHIERS = ['./', 'index.html', 'style.css', 'stations.js', 'calculs.js', 'nacl.js', 'relais.js', 'notifs.js', 'appel.js', 'app.js', 'exemple.json', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'leaflet/leaflet.js', 'leaflet/leaflet.css', 'leaflet/images/layers.png', 'leaflet/images/layers-2x.png'];
+const VERSION = 'ski-9', FICHIERS = ['./', 'index.html', 'style.css', 'stations.js', 'calculs.js', 'nacl.js', 'relais.js', 'notifs.js', 'appel.js', 'app.js', 'exemple.json', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'leaflet/leaflet.js', 'leaflet/leaflet.css', 'leaflet/images/layers.png', 'leaflet/images/layers-2x.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('ski-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 // Notifications : toujours en afficher une, sinon l'iPhone coupe l'abonnement
