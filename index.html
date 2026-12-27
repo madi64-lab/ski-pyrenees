@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ski Pyrénées</title>
+<meta name="claude:search" content="Application de ski pour les Pyrénées : météo, enneigement, vent et isotherme de 43 stations de France, d'Andorre et d'Espagne, avec une note par jour pour choisir où skier. Traceur GPS de vitesse et de dénivelé, groupe d’amis avec positions, appels audio, vocaux, messages et rendez-vous, carnet des journées avec carte, descentes et export GPX, page secours. Bulletin neige, tracker de ski, façon Skitude ou Slopes.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b4ea2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="onglets" aria-label="Sections">
+  <b>Ski Pyrénées</b>
+  <a href="#stations"><svg viewBox="0 0 24 24"><path d="M2 20 9 6l4 7 2.5-4L22 20z"/></svg>Stations</a>
+  <a href="#tracer"><svg viewBox="0 0 24 24"><path d="M6 21c9 0 12-3 12-6s-12-3-12-7 4-5 11-5"/></svg>Tracer</a>
+  <a href="#groupe"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.4"/><circle cx="17" cy="9.5" r="2.6"/><path d="M2 20c0-4 2.5-6 6-6s6 2 6 6M16.500 14.500c3 0 5 1.800 5 5"/></svg>Groupe</a>
+  <a href="#carnet"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg>Carnet</a>
+  <a href="#secours"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Secours</a>
+</nav>
+
+<main id="stations" class="vue">
+  <p id="etat" role="status" hidden></p>
+  <div id="jours" role="radiogroup" aria-label="Jour"></div>
+  <div class="deux">
+    <section id="colListe">
+      <h1 id="titreListe">Où skier</h1>
+      <div id="outils">
+        <input id="cherche" type="search" placeholder="Chercher une station" aria-label="Chercher une station" autocomplete="off">
+        <label for="tri">Trier par <select id="tri"><option value="note">Meilleures conditions</option><option value="fraiche">Neige fraîche</option><option value="proche">Proximité</option><option value="vent">Vent le plus faible</option><option value="nom">Nom</option></select></label>
+        <label for="pays">Pays <select id="pays"><option value="">Tous</option><option value="FR">France</option><option value="AD">Andorre</option><option value="ES">Espagne</option></select></label>
+        <label for="ville">Départ <select id="ville"></select></label>
+      </div>
+      <ol id="liste"></ol>
+      <details id="methode"><summary>D’où viennent ces chiffres</summary>
+        <p>Les kilomètres sont à vol d’oiseau. Prévisions Open-Meteo (modèles des services météo nationaux), recalculées à l’altitude du bas et du haut de chaque station, actualisées toutes les heures.</p>
+        <p>La neige fraîche est estimée à partir des précipitations et de la température à chaque altitude, de 9 h la veille à 9 h. La hauteur au sol vient du modèle, à maille de plusieurs kilomètres : elle ignore la neige de culture et peut être très en dessous de la réalité. Elle ne compte pas dans la note. Pour la hauteur et les pistes ouvertes, le bulletin de la station fait foi.</p>
+        <p>La note sur 10 part de 10 et perd des points avec le vent, la pluie, les nuages, le grand froid, ou le redoux. La neige fraîche en ajoute. Elle couvre 9 h à 16 h.</p>
+        <p>Données météo : <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Altitudes des stations arrondies.</p>
+      </details>
+    </section>
+    <section id="fiche" aria-live="polite"></section>
+  </div>
+</main>
+
+<main id="tracer" class="vue" hidden>
+  <div id="cadran">
+    <div id="vit"><b id="vNow">0</b><span>km/h</span></div>
+    <p id="gpsEtat" role="status">Prêt. Mets le téléphone en poche haute, écran allumé.</p>
+    <dl id="compteurs">
+      <div><dt>Vitesse max</dt><dd id="cMax">0 <small>km/h</small></dd></div>
+      <div><dt>Descentes</dt><dd id="cRuns">0</dd></div>
+      <div><dt>Dénivelé descendu</dt><dd id="cDen">0 <small>m</small></dd></div>
+      <div><dt>Distance skiée</dt><dd id="cDist">0 <small>km</small></dd></div>
+      <div><dt>Altitude</dt><dd id="cAlt">–</dd></div>
+      <div><dt>Durée</dt><dd id="cDur">0:00</dd></div>
+    </dl>
+    <div class="actions"><button id="bStart" class="fort" type="button">Démarrer</button><button id="bPause" type="button" hidden>Pause</button><button id="bStop" type="button" hidden>Terminer</button></div>
+  </div>
+  <div id="carteLive" class="carte" aria-label="Carte de la trace en cours"></div>
+  <p class="aide">Un site web ne peut pas suivre le GPS écran éteint : l’appli garde l’écran allumé pendant l’enregistrement. Compte une batterie bien chargée. Si l’appli se ferme, la trace reprend où elle en était.</p>
+</main>
+
+<main id="groupe" class="vue" hidden>
+  <div id="gEntree">
+    <h1>Skier entre potes</h1>
+    <p>Un groupe, un lien. Chacun voit les autres sur la carte, envoie un message en un geste et propose un point de rendez-vous.</p>
+    <label class="champ" for="gNom">Ton prénom ou surnom<input id="gNom" maxlength="20" autocomplete="nickname"></label>
+    <label class="champ" for="gTel">Ton numéro, facultatif<input id="gTel" type="tel" maxlength="20" autocomplete="tel" placeholder="Visible par ton groupe, pour t’appeler"></label>
+    <div class="actions"><button id="gCreer" class="fort" type="button">Créer un groupe</button></div>
+    <label class="champ" for="gCode">Tu as reçu un code ?<input id="gCode" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="12 caractères, ou le lien"></label>
+    <div class="actions"><button id="gRejoindre" type="button">Rejoindre</button><button id="gEx" type="button">Voir un groupe d’exemple</button></div>
+    <p id="gMsg" role="status"></p>
+  </div>
+  <div id="gActif" hidden>
+    <div class="deux">
+      <section><h1 id="gTitre">Mon groupe</h1><p id="gEtat" role="status"></p><div id="carteG" class="carte"></div><p class="carteInfo" id="infoG"></p>
+        <div class="actions"><button id="gPartage" type="button" aria-pressed="false">Partager ma position</button><button id="gRdv" type="button">Rendez-vous sur la carte</button></div></section>
+      <section><div class="actions parler"><button id="gAppel" class="fort" type="button">Appeler le groupe</button><button id="gVocal" type="button" aria-pressed="false">Envoyer un vocal</button></div><ul id="gMembres"></ul>
+        <h2>Messages</h2><label class="coche" for="gAuto"><input id="gAuto" type="checkbox"> Lire les vocaux dès qu’ils arrivent</label><div id="gFil" role="log" aria-live="polite"></div><div class="rapides" id="gRapides"></div>
+        <form id="gForm"><input id="gTxt" maxlength="140" placeholder="Écrire au groupe" aria-label="Écrire au groupe" autocomplete="off"><button type="submit" class="fort">Envoyer</button></form>
+        <div class="actions"><button id="gInviter" type="button">Inviter</button><button id="gQuitter" type="button">Quitter le groupe</button></div></section>
+    </div>
+  </div>
+  <p class="aide">Les positions sont chiffrées avec le code du groupe et passent par des relais publics gratuits, sans garantie de service. Les appels passent directement d’un téléphone à l’autre : certains réseaux mobiles les bloquent, le vocal ou l’appel téléphonique prennent alors le relais. Appels et vocaux n’arrivent que si l’appli est ouverte. Il faut du réseau : écran éteint, tes potes voient ta dernière position connue. En cas d’accident, appelle le 112.</p>
+</main>
+
+<main id="carnet" class="vue" hidden>
+  <h1>Ma saison</h1>
+  <dl id="saison"></dl>
+  <div class="actions"><label class="bouton" for="gpx">Importer un GPX</label><input id="gpx" type="file" accept=".gpx,application/gpx+xml,text/xml" multiple><button id="bEx" type="button">Voir une journée d’exemple</button></div>
+  <p id="msgCarnet" role="status"></p>
+  <ul id="journees"></ul>
+  <section id="journee" hidden></section>
+</main>
+
+<main id="secours" class="vue" hidden>
+  <div id="sos"><h1>En cas d’accident</h1><a href="tel:112" id="b112">Appeler le 112</a><p>Le 112 marche en France, en Espagne et en Andorre, même sans crédit et sur le réseau d’un autre opérateur.</p></div>
+  <section id="ici"><h2>Où je suis</h2><p id="pos">Position pas encore demandée.</p><div class="actions"><button id="bPos" class="fort" type="button">Trouver ma position</button><button id="bCopie" type="button" hidden>Copier le message</button></div><p id="msgPos" role="status"></p></section>
+  <div class="deux egal">
+    <section><h2>Dans l’ordre</h2><ol class="etapes"><li><b>Protéger.</b> Plante des skis en croix en amont du blessé.</li><li><b>Alerter.</b> Appelle le 112 ou le poste de secours de la station. Donne le lieu, la piste, le numéro du jalon, le nombre de blessés.</li><li><b>Couvrir.</b> Isole du froid. Ne déplace pas le blessé et n’enlève pas son casque.</li><li><b>Rester joignable.</b> Ne raccroche pas en premier et garde de la batterie.</li></ol></section>
+    <section><h2>Avant de sortir des pistes</h2><ul class="etapes"><li>Lis le bulletin d’estimation du risque d’avalanche du massif, publié chaque jour en saison par Météo-France.</li><li>Prends un DVA allumé, une pelle et une sonde, et sache t’en servir.</li><li>Ne pars pas seul, et dis à quelqu’un où tu vas.</li></ul><p><a href="https://www.google.com/search?q=bulletin+risque+avalanche+BERA+Pyr%C3%A9n%C3%A9es+M%C3%A9t%C3%A9o-France">Chercher le bulletin avalanche du jour</a></p><p><a href="https://meteofrance.com/vigilance-et-securite/avalanche-quels-dangers-comment-reagir-et-sinformer">Avalanche : comment réagir, par Météo-France</a></p></section>
+  </div>
+</main>
+<div id="appel" role="dialog" aria-label="Appel" hidden><div><b id="apNom"></b><span id="apEtat" role="status"></span></div><div class="actions"><button id="apOui" type="button">Décrocher</button><button id="apMuet" type="button" aria-pressed="false">Couper le micro</button><button id="apNon" class="fort" type="button">Raccrocher</button></div></div>
+<div id="avis" role="alert" hidden></div>
+<dialog id="dlg"><p id="dlgTxt"></p><div class="actions"><button id="dlgOui" class="fort" type="button">Oui</button><button id="dlgNon" type="button">Annuler</button></div></dialog>
+<script src="leaflet/leaflet.js"></script>
+<script src="stations.js"></script>
+<script src="calculs.js"></script>
+<script src="relais.js"></script>
+<script src="appel.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

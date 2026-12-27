@@ -1,0 +1,5 @@
+// Garde l'appli utilisable sans réseau. Changer VERSION à chaque mise à jour des fichiers.
+const VERSION = 'ski-3', FICHIERS = ['./', 'index.html', 'style.css', 'stations.js', 'calculs.js', 'relais.js', 'appel.js', 'app.js', 'exemple.json', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png', 'leaflet/leaflet.js', 'leaflet/leaflet.css', 'leaflet/images/layers.png', 'leaflet/images/layers-2x.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('ski-') && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => { if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return; e.respondWith(fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); e.waitUntil(caches.open(VERSION).then(k => k.put(e.request, c))); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || Response.error()))); });
